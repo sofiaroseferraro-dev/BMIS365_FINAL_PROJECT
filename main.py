@@ -1,6 +1,7 @@
 # Big Sky Boards - Ingredient and Board Manager
 # BMIS 365 Final Project - Sofia Ferraro
 
+import matplotlib.pyplot as plt
 from inventory import load_ingredients, save_ingredients, view_ingredients, add_ingredient
 from boards import load_orders, save_orders, record_order, board_recipes
 
@@ -92,12 +93,52 @@ def show_report(orders):
             print("  ", item, usage[item])
 
 
+# Draws a bar chart of ingredient usage and a line chart of boards due by pickup date.
+# Saves both charts as .png files.
+def show_charts(orders):
+    if len(orders) == 0:
+        print("\nNo pre-orders recorded yet, so there is nothing to chart.")
+    else:
+        usage = ingredient_usage(orders)
+        items = []
+        amounts = []
+        for item in usage:
+            items.append(item)
+            amounts.append(usage[item])
+
+        by_date = total_by(orders, "pickup", "qty")
+        dates = sorted(by_date)  # YYYY-MM-DD dates sort in calendar order
+        boards_due = []
+        for date in dates:
+            boards_due.append(by_date[date])
+
+        plt.figure()
+        plt.bar(items, amounts)
+        plt.title("Ingredients Used by Pre-Orders")
+        plt.xlabel("Ingredient")
+        plt.ylabel("Amount Used (slices, oz, or pieces)")
+        plt.tight_layout()
+        plt.savefig("ingredient_usage.png")
+
+        plt.figure()
+        plt.plot(dates, boards_due, marker="o")
+        plt.title("Boards Due for Pickup by Date")
+        plt.xlabel("Pickup Date")
+        plt.ylabel("Boards Due")
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+        plt.savefig("boards_by_date.png")
+
+        print("\nCharts saved as ingredient_usage.png and boards_by_date.png")
+        plt.show()
+
+
 # Load saved data when the program starts.
 ingredients = load_ingredients()
 orders = load_orders()
 
 # Menu options that are not built yet.
-coming_soon = ["3", "4", "6", "7", "9", "10"]
+coming_soon = ["3", "4", "6", "7", "10"]
 running = True
 
 # Shows the menu and runs the user's choice until they pick Save and exit.
@@ -113,6 +154,8 @@ while running:
         record_order(ingredients, orders)
     elif choice == "8":
         show_report(orders)
+    elif choice == "9":
+        show_charts(orders)
     elif choice in coming_soon:
         print("Coming soon!")
     elif choice == "11":
