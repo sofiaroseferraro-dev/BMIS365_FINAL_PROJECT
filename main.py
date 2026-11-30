@@ -4,6 +4,7 @@
 import inventory
 import boards
 import reports
+import simulation
 
 
 # Prints all the menu options.
@@ -27,7 +28,7 @@ ingredients = inventory.load_ingredients()
 orders = boards.load_orders()
 
 # Menu options that are not built yet.
-coming_soon = ["3", "4", "6", "7", "10"]
+coming_soon = ["3", "4", "6", "7"]
 running = True
 
 # Shows the menu and runs the user's choice until they pick Save and exit.
@@ -45,6 +46,8 @@ while running:
         reports.show_report(orders)
     elif choice == "9":
         reports.show_charts(orders)
+    elif choice == "10":
+        simulation.run_simulation()
     elif choice in coming_soon:
         print("Coming soon!")
     elif choice == "11":

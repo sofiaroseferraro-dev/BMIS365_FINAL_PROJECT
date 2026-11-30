@@ -79,3 +79,44 @@ def simulate_month(reorder_level):
             arrival_day = day + DELIVERY_DAYS
 
     return {"delayed": delayed, "wasted": wasted}
+
+
+
+# Simulates many months at one reorder level.
+# Returns the average delayed orders and average oz wasted per month.
+def average_month(reorder_level, trials):
+    total_delayed = 0
+    total_wasted = 0
+    for trial in range(trials):
+        result = simulate_month(reorder_level)
+        total_delayed = total_delayed + result["delayed"]
+        total_wasted = total_wasted + result["wasted"]
+    return {"delayed": total_delayed / trials, "wasted": total_wasted / trials}
+
+
+# Tests each reorder level, prints a results table, and recommends one.
+def run_simulation():
+    delayed_results = []
+    wasted_results = []
+
+    print("\nSimulating", TRIALS, "months of brie orders for each reorder level...")
+    print("Reorder at (oz)   Avg delayed orders   Avg oz wasted   Avg waste cost")
+    for level in REORDER_LEVELS:
+        average = average_month(level, TRIALS)
+        delayed_results.append(average["delayed"])
+        wasted_results.append(average["wasted"])
+        print("  ", level, "              ", round(average["delayed"], 2),
+              "              ", round(average["wasted"], 1),
+              "         $", round(average["wasted"] * COST_PER_OZ, 2))
+
+    # Recommend the lowest reorder level with fewer than MAX_DELAYED delayed orders a month.
+    # A lower level means less brie sits around and expires.
+    recommended = 0
+    for i in range(len(REORDER_LEVELS)):
+        if delayed_results[i] < MAX_DELAYED and recommended == 0:
+            recommended = REORDER_LEVELS[i]
+
+    if recommended == 0:
+        print("\nNo reorder level kept delays under", MAX_DELAYED, "a month. Test higher levels.")
+    else:
+        print("\nRecommendation: reorder brie when stock falls to", recommended, "oz.")
