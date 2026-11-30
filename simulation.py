@@ -5,6 +5,7 @@
 
 import random
 from boards import board_recipes
+import matplotlib.pyplot as plt
 
 INGREDIENT = "brie"         # the ingredient being tested
 DAYS = 30                   # days in one simulated month
@@ -120,3 +121,15 @@ def run_simulation():
         print("\nNo reorder level kept delays under", MAX_DELAYED, "a month. Test higher levels.")
     else:
         print("\nRecommendation: reorder brie when stock falls to", recommended, "oz.")
+
+        
+    plt.figure()
+    plt.plot(REORDER_LEVELS, delayed_results, marker="o", label="Delayed orders")
+    plt.plot(REORDER_LEVELS, wasted_results, marker="o", label="Oz of brie wasted")
+    plt.title("Brie Reorder Level: Delayed Orders vs. Waste")
+    plt.xlabel("Reorder Level (oz of brie)")
+    plt.ylabel("Average per Month")
+    plt.legend()
+    plt.savefig("simulation_results.png")
+    print("Chart saved as simulation_results.png")
+    plt.show()
