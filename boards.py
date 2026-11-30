@@ -3,7 +3,7 @@
 from inventory import get_whole_number
 
 # How much of each ingredient one board uses.
-boards = {
+board_recipes = {
     "basic":  {"salami": 3, "brie": 2, "crackers": 7, "grapes": 6},
     "medium": {"salami": 6, "prosciutto": 3, "brie": 4, "crackers": 10, "grapes": 9},
     "deluxe": {"salami": 9, "prosciutto": 6, "brie": 6, "crackers": 13, "grapes": 12}
@@ -47,22 +47,22 @@ def record_order(ingredients, orders):
 
     if customer == "" or pickup == "" or "," in customer:
         print("Name and date can't be blank, and the name can't contain a comma.")
-    elif board not in boards:
+    elif board not in board_recipes:
         print("Sorry, that board is not on the menu.")
     elif count == 0:
         print("Order must be for at least 1 board.")
     else:
         # Check every ingredient first so a failed order doesn't change any stock.
         enough = True
-        for item in boards[board]:
-            needed = boards[board][item] * count
+        for item in board_recipes[board]:
+            needed = board_recipes[board][item] * count
             if ingredients[item]["qty"] < needed:
                 print("Not enough", item, "- need", needed, "but only have", ingredients[item]["qty"])
                 enough = False
 
         if enough:
-            for item in boards[board]:
-                ingredients[item]["qty"] = ingredients[item]["qty"] - boards[board][item] * count
+            for item in board_recipes[board]:
+                ingredients[item]["qty"] = ingredients[item]["qty"] - board_recipes[board][item] * count
             total = board_prices[board] * count
             orders.append({"pickup": pickup, "customer": customer, "board": board,
                            "qty": count, "total": total})
