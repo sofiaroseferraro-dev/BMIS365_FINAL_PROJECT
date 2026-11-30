@@ -32,6 +32,7 @@ expired product or delay an order?
 - `main.py` - runs the menu
 - `inventory.py` - loads, saves, shows, and updates ingredients
 - `boards.py` - board recipes and pre-orders
+- `reports.py` - groups the orders, prints the pre-order report, and draws the charts
 - `ingredients.csv` - ingredient cost, quantity, expiration date, and reorder level
 - `orders.csv` - pre-orders that have been recorded
 - `ingredient_usage.png` - bar chart of how much of each ingredient the orders used
