@@ -1,6 +1,6 @@
-# boards.py - board recipes and pre-orders
+# boards.py - board recipes, the board menu, and pre-orders
 
-from inventory import get_whole_number
+import inventory
 
 # How much of each ingredient one board uses.
 board_recipes = {
@@ -19,9 +19,10 @@ def load_orders():
     file = open("orders.csv", "r")
     file.readline()  # skip the header row
     for line in file:
-        parts = line.strip().split(",")
-        orders.append({"pickup": parts[0], "customer": parts[1], "board": parts[2],
-                       "qty": int(parts[3]), "total": float(parts[4])})
+        if line.strip() != "":  # skip blank lines
+            parts = line.strip().split(",")
+            orders.append({"pickup": parts[0], "customer": parts[1], "board": parts[2],
+                           "qty": int(parts[3]), "total": float(parts[4])})
     file.close()
     return orders
 
@@ -36,36 +37,47 @@ def save_orders(orders):
     file.close()
 
 
-# Records a pre-order: checks the details and stock, subtracts the ingredients,
-# and adds the order to the orders list.
+# Prints each board with its price and the ingredients it uses.
+def show_boards(ingredients):
+    print("\n--- Board Menu ---")
+    for board in board_recipes:
+        print("\n" + board.title(), "board: $" + str(board_prices[board]))
+        recipe = board_recipes[board]
+        for item in recipe:
+            print("  ", recipe[item], ingredients[item]["unit"], "of", item)
+
+
+# Records a pre-order: asks for the details, checks there is enough stock,
+# subtracts the ingredients, adds the order to the list, and warns about low stock.
 def record_order(ingredients, orders):
-    customer = input("Customer name: ")
-    pickup = input("Pickup date (YYYY-MM-DD): ")
+    customer = inventory.get_text("Customer name: ").title()
+    pickup = inventory.get_date("Pickup date (YYYY-MM-DD): ")
     print("Boards: basic ($35), medium ($55), deluxe ($85)")
-    board = input("Board: ").lower()
-    count = get_whole_number("How many boards? ")
+    board = input("Board (basic, medium, or deluxe): ").strip().lower()
+    while board not in board_recipes:
+        print("That board is not on the menu.")
+        board = input("Board (basic, medium, or deluxe): ").strip().lower()
+    count = inventory.get_whole_number("Number of boards (1-20): ", 1, 20)
 
-    if customer == "" or pickup == "" or "," in customer:
-        print("Name and date can't be blank, and the name can't contain a comma.")
-    elif board not in board_recipes:
-        print("Sorry, that board is not on the menu.")
-    elif count == 0:
-        print("Order must be for at least 1 board.")
+    # Check every ingredient first so a failed order doesn't change any stock.
+    recipe = board_recipes[board]
+    enough = True
+    for item in recipe:
+        needed = recipe[item] * count
+        if ingredients[item]["qty"] < needed:
+            print("Not enough " + item + ": need", needed, ingredients[item]["unit"], "but only have",
+                  ingredients[item]["qty"])
+            enough = False
+
+    if enough:
+        for item in recipe:
+            ingredients[item]["qty"] = ingredients[item]["qty"] - recipe[item] * count
+        total = round(board_prices[board] * count, 2)
+        orders.append({"pickup": pickup, "customer": customer, "board": board, "qty": count, "total": total})
+        print("Order recorded for " + customer + ":", count, board, "board(s), pickup", pickup + ", total $" + str(total))
+        for item in recipe:
+            if ingredients[item]["qty"] <= ingredients[item]["reorder"]:
+                print("Reorder alert: " + item + " is down to", ingredients[item]["qty"],
+                      ingredients[item]["unit"], "(reorder at " + str(ingredients[item]["reorder"]) + ")")
     else:
-        # Check every ingredient first so a failed order doesn't change any stock.
-        enough = True
-        for item in board_recipes[board]:
-            needed = board_recipes[board][item] * count
-            if ingredients[item]["qty"] < needed:
-                print("Not enough", item, "- need", needed, "but only have", ingredients[item]["qty"])
-                enough = False
-
-        if enough:
-            for item in board_recipes[board]:
-                ingredients[item]["qty"] = ingredients[item]["qty"] - board_recipes[board][item] * count
-            total = board_prices[board] * count
-            orders.append({"pickup": pickup, "customer": customer, "board": board,
-                           "qty": count, "total": total})
-            print("Order recorded for", customer, "- total: $", total)
-        else:
-            print("Order not recorded. Restock first.")
+        print("Order not recorded. Restock with option 2 first.")

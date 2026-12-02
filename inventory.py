@@ -1,4 +1,15 @@
-# inventory.py - loads, saves, shows, and updates the ingredients
+# inventory.py - loads, saves, shows, and updates ingredients, suppliers, and the waste log
+
+# Units an ingredient can be measured in.
+UNITS = ["slices", "oz", "pieces"]
+
+# Suppliers Big Sky Boards buys from. This reference list does not change in the app.
+suppliers = {
+    "Mountain Meats Co.": {"sells": "salami and prosciutto", "open": "Mon-Fri", "delivery_days": 3},
+    "Clark Fork Dairy": {"sells": "brie", "open": "Mon-Sat", "delivery_days": 2},
+    "Bitterroot Produce": {"sells": "grapes", "open": "Every day", "delivery_days": 1},
+    "Big Sky Bakery Supply": {"sells": "crackers", "open": "Mon-Fri", "delivery_days": 2}
+}
 
 
 # Reads ingredients.csv into a dictionary and converts the numbers from strings.
@@ -7,9 +18,10 @@ def load_ingredients():
     file = open("ingredients.csv", "r")
     file.readline()  # skip the header row
     for line in file:
-        parts = line.strip().split(",")
-        ingredients[parts[0]] = {"cost": float(parts[1]), "qty": int(parts[2]),
-                                 "expires": parts[3], "reorder": int(parts[4])}
+        if line.strip() != "":  # skip blank lines
+            parts = line.strip().split(",")
+            ingredients[parts[0]] = {"cost": float(parts[1]), "qty": int(parts[2]), "unit": parts[3],
+                                     "expires": parts[4], "reorder": int(parts[5])}
     file.close()
     return ingredients
 
@@ -17,60 +29,173 @@ def load_ingredients():
 # Writes the ingredients dictionary back to ingredients.csv.
 def save_ingredients(ingredients):
     file = open("ingredients.csv", "w")
-    file.write("item,cost,qty,expires,reorder\n")
+    file.write("item,cost,qty,unit,expires,reorder\n")
     for item in ingredients:
         details = ingredients[item]
-        file.write(item + "," + str(details["cost"]) + "," + str(details["qty"]) + "," +
-                   details["expires"] + "," + str(details["reorder"]) + "\n")
+        file.write(item + "," + str(details["cost"]) + "," + str(details["qty"]) + "," + details["unit"] +
+                   "," + details["expires"] + "," + str(details["reorder"]) + "\n")
     file.close()
 
 
-# Prints every ingredient with its cost, quantity, expiration date, and reorder level.
+# Reads waste.csv into a list of dictionaries and converts the numbers from strings.
+def load_waste():
+    waste = []
+    file = open("waste.csv", "r")
+    file.readline()  # skip the header row
+    for line in file:
+        if line.strip() != "":  # skip blank lines
+            parts = line.strip().split(",")
+            waste.append({"date": parts[0], "item": parts[1], "qty": int(parts[2]), "cost": float(parts[3])})
+    file.close()
+    return waste
+
+
+# Writes the waste list back to waste.csv.
+def save_waste(waste):
+    file = open("waste.csv", "w")
+    file.write("date,item,qty,cost\n")
+    for entry in waste:
+        file.write(entry["date"] + "," + entry["item"] + "," + str(entry["qty"]) + "," + str(entry["cost"]) + "\n")
+    file.close()
+
+
+# Asks for a whole number between lowest and highest, and keeps asking until it gets one.
+def get_whole_number(prompt, lowest, highest):
+    valid = False
+    while not valid:
+        answer = input(prompt).strip()
+        if answer.isdigit() and int(answer) >= lowest and int(answer) <= highest:
+            valid = True
+        else:
+            print("Please enter a whole number from", lowest, "to", highest)
+    return int(answer)
+
+
+# Asks for a price from $0.01 to $100.00, and keeps asking until it gets one.
+def get_price(prompt):
+    valid = False
+    while not valid:
+        answer = input(prompt).strip()
+        parts = answer.split(".")
+        if len(parts) <= 2 and parts[0].isdigit() and parts[len(parts) - 1].isdigit():
+            price = float(answer)
+            if price >= 0.01 and price <= 100:
+                valid = True
+        if not valid:
+            print("Please enter a price from 0.01 to 100.00, like 0.75")
+    return round(price, 2)
+
+
+# Asks for a date in YYYY-MM-DD format with a real month (1-12) and day (1-31).
+def get_date(prompt):
+    valid = False
+    while not valid:
+        answer = input(prompt).strip()
+        parts = answer.split("-")
+        if len(parts) == 3 and len(parts[0]) == 4 and len(parts[1]) == 2 and len(parts[2]) == 2:
+            if parts[0].isdigit() and parts[1].isdigit() and parts[2].isdigit():
+                month = int(parts[1])
+                day = int(parts[2])
+                if month >= 1 and month <= 12 and day >= 1 and day <= 31:
+                    valid = True
+        if not valid:
+            print("Please enter the date as YYYY-MM-DD, like 2026-12-14")
+    return answer
+
+
+# Asks for text that is not blank and has no commas (commas would break the CSV files).
+def get_text(prompt):
+    answer = input(prompt).strip()
+    while answer == "" or "," in answer:
+        print("This can't be blank or contain a comma.")
+        answer = input(prompt).strip()
+    return answer
+
+
+# Prints every ingredient with its quantity, cost, expiration date, and reorder level.
+# Marks any ingredient that is at or below its reorder level.
 def view_ingredients(ingredients):
     print("\n--- Ingredients ---")
     for item in ingredients:
         details = ingredients[item]
-        print(item, "| cost: $", details["cost"], "| quantity:", details["qty"],
-              "| expiration date:", details["expires"], "| reorder at:", details["reorder"])
-
-
-# Asks for a whole number and keeps asking until the user types one.
-def get_whole_number(prompt):
-    while True:
-        answer = input(prompt)
-        if answer.isdigit():
-            return int(answer)
-        print("Please enter a whole number, like 12.")
-
-
-# Asks for a price and keeps asking until the user types a valid number, like 0.75.
-def get_price(prompt):
-    while True:
-        answer = input(prompt)
-        try:
-            price = float(answer)
-            if price >= 0:
-                return price
-            print("Price can't be negative.")
-        except ValueError:
-            print("Please enter a number, like 0.75.")
+        status = ""
+        if details["qty"] <= details["reorder"]:
+            status = "  << LOW, reorder now"
+        print(item.title() + ":", details["qty"], details["unit"], "| $" + str(details["cost"]), "each | expires",
+              details["expires"], "| reorder at", str(details["reorder"]) + status)
 
 
 # Restocks an ingredient if it already exists.
-# If it is new, asks for its details and adds it to the dictionary.
+# If it is new, confirms the name, asks for its details, and adds it to the dictionary.
 def add_ingredient(ingredients):
-    item = input("Ingredient name: ").lower()
-    if item == "" or "," in item:
-        print("Ingredient name can't be blank or contain a comma.")
-    elif item in ingredients:
-        amount = get_whole_number("How many to add? ")
-        ingredients[item]["qty"] = ingredients[item]["qty"] + amount
-        ingredients[item]["expires"] = input("New expiration date (YYYY-MM-DD): ")
-        print("Restocked", item, "- new quantity:", ingredients[item]["qty"])
+    item = get_text("Ingredient name (for example, brie): ").lower()
+    if item in ingredients:
+        details = ingredients[item]
+        amount = get_whole_number("How many " + details["unit"] + " to add (1-1000): ", 1, 1000)
+        details["qty"] = details["qty"] + amount
+        details["expires"] = get_date("Expiration date of the new stock (YYYY-MM-DD): ")
+        print("Restocked " + item + ". You now have", details["qty"], details["unit"] + ".")
     else:
-        cost = get_price("Cost per unit: $")
-        qty = get_whole_number("Quantity: ")
-        expires = input("Expiration date (YYYY-MM-DD): ")
-        reorder = get_whole_number("Reorder level: ")
-        ingredients[item] = {"cost": cost, "qty": qty, "expires": expires, "reorder": reorder}
-        print("Added", item)
+        confirm = input(item + " is not on the list. Add it as a new ingredient? (y/n): ").strip().lower()
+        if confirm == "y":
+            unit = input("Unit (slices, oz, or pieces): ").strip().lower()
+            while unit not in UNITS:
+                print("Please type slices, oz, or pieces.")
+                unit = input("Unit (slices, oz, or pieces): ").strip().lower()
+            cost = get_price("Cost per " + unit + " in dollars (for example, 0.75): ")
+            qty = get_whole_number("Quantity in " + unit + " (1-1000): ", 1, 1000)
+            expires = get_date("Expiration date (YYYY-MM-DD): ")
+            reorder = get_whole_number("Reorder level in " + unit + " (0-1000): ", 0, 1000)
+            ingredients[item] = {"cost": cost, "qty": qty, "unit": unit, "expires": expires, "reorder": reorder}
+            print("Added " + item + ":", qty, unit + ".")
+        else:
+            print("Nothing was added.")
+
+
+# Prints each supplier with what they sell, the days they are open, and how long delivery takes.
+def view_suppliers():
+    print("\n--- Suppliers ---")
+    for name in suppliers:
+        details = suppliers[name]
+        print(name + ": sells", details["sells"], "| open", details["open"], "| delivery takes",
+              details["delivery_days"], "day(s)")
+
+
+# Asks for today's date, then lists ingredients that have expired and ingredients that are low.
+# Dates in YYYY-MM-DD format can be compared with < because they sort in calendar order.
+def show_alerts(ingredients):
+    today = get_date("Today's date (YYYY-MM-DD): ")
+    print("\n--- Alerts for", today, "---")
+    alerts = 0
+    for item in ingredients:
+        details = ingredients[item]
+        if details["qty"] > 0 and details["expires"] < today:
+            print("EXPIRED:", item, "-", details["qty"], details["unit"], "expired on", details["expires"])
+            alerts = alerts + 1
+        elif details["qty"] > 0 and details["expires"] == today:
+            print("EXPIRES TODAY:", item, "-", details["qty"], details["unit"])
+            alerts = alerts + 1
+        if details["qty"] <= details["reorder"]:
+            print("LOW STOCK:", item, "-", details["qty"], details["unit"], "left, reorder at", details["reorder"])
+            alerts = alerts + 1
+    if alerts == 0:
+        print("No alerts. Everything is fresh and stocked.")
+
+
+# Asks for today's date, removes every expired ingredient from stock,
+# and records it in the waste list with its cost.
+def remove_expired(ingredients, waste):
+    today = get_date("Today's date (YYYY-MM-DD): ")
+    removed = 0
+    for item in ingredients:
+        details = ingredients[item]
+        if details["qty"] > 0 and details["expires"] < today:
+            cost = round(details["qty"] * details["cost"], 2)
+            waste.append({"date": today, "item": item, "qty": details["qty"], "cost": cost})
+            print("Removed", details["qty"], details["unit"], "of", item, "- waste cost $" + str(cost))
+            details["qty"] = 0
+            removed = removed + 1
+    if removed == 0:
+        print("Nothing has expired. No items were removed.")
+    else:
+        print(removed, "item(s) moved to the waste log. Restock them with option 2.")

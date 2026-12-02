@@ -1,4 +1,4 @@
-# Big Sky Boards - Ingredient and Board Manager
+# Big Sky Boards - Ingredient and Pre-Order Manager
 # BMIS 365 Final Project - Sofia Ferraro
 
 import inventory
@@ -7,53 +7,59 @@ import reports
 import simulation
 
 
-# Prints all the menu options.
+# Prints the app title and all the menu options.
 def show_menu():
-    print("\n--- Big Sky Boards Menu ---")
+    print("\n=== Big Sky Boards: Ingredient and Pre-Order Manager ===")
     print("1. View ingredients")
     print("2. Add or restock an ingredient")
     print("3. View suppliers")
     print("4. View board menu")
     print("5. Record a pre-order")
-    print("6. Show expiring and low-stock alerts")
+    print("6. Show expired and low-stock alerts")
     print("7. Remove expired items")
     print("8. Pre-order report")
     print("9. Charts")
-    print("10. Run 30-day simulation")
+    print("10. Run brie reorder simulation")
     print("11. Save and exit")
 
 
 # Load saved data when the program starts.
 ingredients = inventory.load_ingredients()
 orders = boards.load_orders()
+waste = inventory.load_waste()
 
-# Menu options that are not built yet.
-coming_soon = ["3", "4", "6", "7"]
 running = True
 
 # Shows the menu and runs the user's choice until they pick Save and exit.
 while running:
     show_menu()
-    choice = input("Choose an option (1-11): ")
+    choice = input("Choose an option (1-11): ").strip()
 
     if choice == "1":
         inventory.view_ingredients(ingredients)
     elif choice == "2":
         inventory.add_ingredient(ingredients)
+    elif choice == "3":
+        inventory.view_suppliers()
+    elif choice == "4":
+        boards.show_boards(ingredients)
     elif choice == "5":
         boards.record_order(ingredients, orders)
+    elif choice == "6":
+        inventory.show_alerts(ingredients)
+    elif choice == "7":
+        inventory.remove_expired(ingredients, waste)
     elif choice == "8":
         reports.show_report(orders)
     elif choice == "9":
         reports.show_charts(orders)
     elif choice == "10":
         simulation.run_simulation()
-    elif choice in coming_soon:
-        print("Coming soon!")
     elif choice == "11":
         inventory.save_ingredients(ingredients)
         boards.save_orders(orders)
-        print("Data saved. Goodbye!")
+        inventory.save_waste(waste)
+        print("Saved ingredients.csv, orders.csv, and waste.csv. Goodbye!")
         running = False
     else:
-        print("Menu option not available. Please enter a number from 1 to 11.")
+        print("That is not a menu option. Please enter a number from 1 to 11.")
