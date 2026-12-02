@@ -4,8 +4,8 @@
 # throw out expired product or delay an order?"
 
 import random
-from boards import board_recipes
 import matplotlib.pyplot as plt
+import boards
 
 INGREDIENT = "brie"         # the ingredient being tested
 DAYS = 30                   # days in one simulated month
@@ -69,7 +69,7 @@ def simulate_month(reorder_level):
         orders_today = random.randint(MIN_ORDERS, MAX_ORDERS)
         for order in range(orders_today):
             board = BOARD_TYPES[random.randint(0, len(BOARD_TYPES) - 1)]
-            needed = board_recipes[board][INGREDIENT]
+            needed = boards.board_recipes[board][INGREDIENT]
             if stock_on_hand(batches) >= needed:
                 use_stock(batches, needed)
             else:
@@ -80,7 +80,6 @@ def simulate_month(reorder_level):
             arrival_day = day + DELIVERY_DAYS
 
     return {"delayed": delayed, "wasted": wasted}
-
 
 
 # Simulates many months at one reorder level.
@@ -101,35 +100,39 @@ def run_simulation():
     wasted_results = []
 
     print("\nSimulating", TRIALS, "months of brie orders for each reorder level...")
-    print("Reorder at (oz)   Avg delayed orders   Avg oz wasted   Avg waste cost")
+    print("\nReorder at (oz)   Avg delayed orders   Avg oz wasted   Avg waste cost")
     for level in REORDER_LEVELS:
         average = average_month(level, TRIALS)
         delayed_results.append(average["delayed"])
         wasted_results.append(average["wasted"])
         print("  ", level, "              ", round(average["delayed"], 2),
               "              ", round(average["wasted"], 1),
-              "         $", round(average["wasted"] * COST_PER_OZ, 2))
+              "         $" + str(round(average["wasted"] * COST_PER_OZ, 2)))
 
     # Recommend the lowest reorder level with fewer than MAX_DELAYED delayed orders a month.
     # A lower level means less brie sits around and expires.
     recommended = 0
+    spot = 0                # position of the recommended level in the results lists
     for i in range(len(REORDER_LEVELS)):
         if delayed_results[i] < MAX_DELAYED and recommended == 0:
             recommended = REORDER_LEVELS[i]
+            spot = i
 
     if recommended == 0:
         print("\nNo reorder level kept delays under", MAX_DELAYED, "a month. Test higher levels.")
     else:
         print("\nRecommendation: reorder brie when stock falls to", recommended, "oz.")
+        print("At that level, about", round(delayed_results[spot], 2), "orders a month are delayed and about $" +
+              str(round(wasted_results[spot] * COST_PER_OZ, 2)), "of brie is wasted.")
 
-        
     plt.figure()
-    plt.plot(REORDER_LEVELS, delayed_results, marker="o", label="Delayed orders")
-    plt.plot(REORDER_LEVELS, wasted_results, marker="o", label="Oz of brie wasted")
-    plt.title("Brie Reorder Level: Delayed Orders vs. Waste")
-    plt.xlabel("Reorder Level (oz of brie)")
-    plt.ylabel("Average per Month")
+    plt.plot(REORDER_LEVELS, delayed_results, marker="o", label="Delayed orders per month")
+    plt.plot(REORDER_LEVELS, wasted_results, marker="o", label="Oz of brie wasted per month")
+    plt.title("Brie Reorder Level vs. Delayed Orders and Waste (" + str(TRIALS) + " months each)")
+    plt.xlabel("Reorder Level (oz of brie on hand)")
+    plt.ylabel("Monthly Average (orders or oz)")
     plt.legend()
+    plt.tight_layout()
     plt.savefig("simulation_results.png")
-    print("Chart saved as simulation_results.png")
+    print("Chart saved as simulation_results.png. Close the chart window to return to the menu.")
     plt.show()

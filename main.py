@@ -50,9 +50,9 @@ while running:
     elif choice == "7":
         inventory.remove_expired(ingredients, waste)
     elif choice == "8":
-        reports.show_report(orders)
+        reports.show_report(orders, waste, ingredients)
     elif choice == "9":
-        reports.show_charts(orders)
+        reports.show_charts(orders, ingredients)
     elif choice == "10":
         simulation.run_simulation()
     elif choice == "11":
