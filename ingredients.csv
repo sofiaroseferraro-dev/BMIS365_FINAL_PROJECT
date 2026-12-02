@@ -1,6 +1,6 @@
 item,cost,qty,unit,expires,reorder
-salami,0.25,134,slices,2026-12-16,30
+salami,0.25,120,slices,2026-12-28,30
 prosciutto,0.6,48,slices,2026-12-18,12
-brie,0.75,19,oz,2026-12-28,16
-grapes,0.05,138,pieces,2026-12-01,40
-crackers,0.1,186,pieces,2027-02-15,50
+brie,0.75,20,oz,2026-12-14,16
+grapes,0.05,150,pieces,2026-12-01,40
+crackers,0.1,200,pieces,2027-02-15,50

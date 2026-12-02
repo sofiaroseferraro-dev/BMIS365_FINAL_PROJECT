@@ -1,19 +1,20 @@
-# boards.py - board recipes, the board menu, and pre-orders
+# boards.py
+# Board recipes and prices, the board menu, and pre-orders
 
 import inventory
 
-# How much of each ingredient one board uses.
+# Amount of each ingredient on one board (units match ingredients.csv)
 board_recipes = {
     "basic":  {"salami": 3, "brie": 2, "crackers": 7, "grapes": 6},
     "medium": {"salami": 6, "prosciutto": 3, "brie": 4, "crackers": 10, "grapes": 9},
     "deluxe": {"salami": 9, "prosciutto": 6, "brie": 6, "crackers": 13, "grapes": 12}
 }
 
-# Price of each board.
+# Selling price of each board
 board_prices = {"basic": 35.00, "medium": 55.00, "deluxe": 85.00}
 
 
-# Reads orders.csv into a list of dictionaries and converts the numbers from strings.
+# Reads orders.csv into a list of orders. Each order is a dictionary.
 def load_orders():
     orders = []
     file = open("orders.csv", "r")
@@ -27,7 +28,7 @@ def load_orders():
     return orders
 
 
-# Writes the orders list back to orders.csv.
+# Saves the orders list to orders.csv
 def save_orders(orders):
     file = open("orders.csv", "w")
     file.write("pickup,customer,board,qty,total\n")
@@ -37,7 +38,7 @@ def save_orders(orders):
     file.close()
 
 
-# Prints each board with its price and the ingredients it uses.
+# Option 4: shows each board's price and what goes on it
 def show_boards(ingredients):
     print("\n--- Board Menu ---")
     for board in board_recipes:
@@ -47,8 +48,9 @@ def show_boards(ingredients):
             print("  ", recipe[item], ingredients[item]["unit"], "of", item)
 
 
-# Records a pre-order: asks for the details, checks there is enough stock,
-# subtracts the ingredients, adds the order to the list, and warns about low stock.
+# Option 5: records a pre-order.
+# Checks stock for every ingredient first, then subtracts the ingredients,
+# saves the order, and warns if anything drops to its reorder level.
 def record_order(ingredients, orders):
     customer = inventory.get_text("Customer name: ").title()
     pickup = inventory.get_date("Pickup date (YYYY-MM-DD): ")
@@ -59,7 +61,7 @@ def record_order(ingredients, orders):
         board = input("Board (basic, medium, or deluxe): ").strip().lower()
     count = inventory.get_whole_number("Number of boards (1-20): ", 1, 20)
 
-    # Check every ingredient first so a failed order doesn't change any stock.
+    # Check everything before changing stock, so a failed order changes nothing
     recipe = board_recipes[board]
     enough = True
     for item in recipe:

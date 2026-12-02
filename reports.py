@@ -1,11 +1,12 @@
-# reports.py - turns the orders and waste lists into a text report and charts
+# reports.py
+# Pre-order report and charts
 
 import matplotlib.pyplot as plt
 import boards
 
 
-# Adds up one number (like "qty" or "total") for each group (like "board" or "pickup").
-# Example: total_by(orders, "board", "qty") gives how many of each board were sold.
+# Groups the orders and adds up one field for each group.
+# Example: total_by(orders, "board", "qty") returns boards sold per board type.
 def total_by(orders, group, number):
     totals = {}
     for order in orders:
@@ -17,7 +18,7 @@ def total_by(orders, group, number):
     return totals
 
 
-# Adds up how much of each ingredient all the orders used, using the board recipes.
+# Uses the board recipes to total how much of each ingredient the orders used
 def ingredient_usage(orders):
     totals = {}
     for order in orders:
@@ -31,7 +32,7 @@ def ingredient_usage(orders):
     return totals
 
 
-# Works out the dollar cost of the ingredients all the orders used.
+# Converts ingredient usage into dollars using each ingredient's cost
 def ingredient_cost(orders, ingredients):
     usage = ingredient_usage(orders)
     costs = {}
@@ -40,7 +41,7 @@ def ingredient_cost(orders, ingredients):
     return costs
 
 
-# Returns the key with the biggest value in a totals dictionary.
+# Returns the key with the highest value in a totals dictionary
 def top_key(totals):
     top = ""
     for key in totals:
@@ -49,13 +50,21 @@ def top_key(totals):
     return top
 
 
-# Returns the pickup dates in calendar order (YYYY-MM-DD text sorts in calendar order).
+# Returns the pickup dates in calendar order.
+# Each pass through the while loop adds the earliest date that isn't in the list yet.
 def pickup_dates(orders):
-    return sorted(total_by(orders, "pickup", "qty"))
+    by_date = total_by(orders, "pickup", "qty")
+    dates = []
+    while len(dates) < len(by_date):
+        earliest = ""
+        for date in by_date:
+            if date not in dates and (earliest == "" or date < earliest):
+                earliest = date
+        dates.append(earliest)
+    return dates
 
 
-# Prints a summary of all pre-orders: totals, average, top board, waste,
-# and totals for each board and each ingredient.
+# Option 8: prints the pre-order summary, totals by board and ingredient, and waste
 def show_report(orders, waste, ingredients):
     if len(orders) == 0:
         print("\nNo pre-orders recorded yet. Record one with option 5.")
@@ -99,8 +108,8 @@ def show_report(orders, waste, ingredients):
             print("  ", item.title() + ":", usage[item], ingredients[item]["unit"] + ", $" + str(costs[item]))
 
 
-# Draws a bar chart of ingredient cost and a line chart of boards due by pickup date.
-# Saves both charts as .png files.
+# Option 9: bar chart of ingredient cost and line chart of boards due by date.
+# Both are saved as .png files for the README.
 def show_charts(orders, ingredients):
     if len(orders) == 0:
         print("\nNo pre-orders recorded yet, so there is nothing to chart.")

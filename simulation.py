@@ -1,12 +1,13 @@
 # simulation.py
-# Simulates 30 days of brie orders to answer the business question:
-# "At what stock level should we reorder each ingredient so we rarely
-# throw out expired product or delay an order?"
+# Simulates months of brie orders at different reorder levels to answer:
+# "At what stock level should we reorder brie so we rarely throw out
+# expired product or delay an order?"
 
 import random
 import matplotlib.pyplot as plt
 import boards
 
+# Simulation settings
 INGREDIENT = "brie"         # the ingredient being tested
 DAYS = 30                   # days in one simulated month
 MIN_ORDERS = 0              # fewest pre-orders in one day
@@ -22,7 +23,7 @@ MAX_DELAYED = 1             # "good enough" = fewer than 1 delayed order per mon
 COST_PER_OZ = 0.75          # what brie costs Big Sky Boards per oz, used for waste cost
 
 
-# Adds up how much brie is on hand across all batches.
+# Total oz of brie on hand across all batches
 def stock_on_hand(batches):
     total = 0
     for batch in batches:
@@ -30,7 +31,7 @@ def stock_on_hand(batches):
     return total
 
 
-# Takes brie from the oldest batches first (first in, first out).
+# Uses brie from the oldest batch first (first in, first out)
 def use_stock(batches, amount):
     for batch in batches:
         if amount > 0:
@@ -42,8 +43,8 @@ def use_stock(batches, amount):
                 batch["oz"] = 0
 
 
-# Simulates one month at one reorder level.
-# Returns a dictionary with the number of delayed orders and the oz of brie wasted.
+# Simulates one 30-day month at one reorder level.
+# Returns the number of delayed orders and the oz of brie thrown out.
 def simulate_month(reorder_level):
     batches = [{"oz": START_STOCK, "expires": SHELF_LIFE}]
     arrival_day = -1        # -1 means no delivery is on the way
@@ -51,12 +52,12 @@ def simulate_month(reorder_level):
     wasted = 0
 
     for day in range(DAYS):
-        # 1. A delivery that was ordered earlier arrives.
+        # 1. Add any delivery arriving today
         if day == arrival_day:
             batches.append({"oz": ORDER_SIZE, "expires": day + SHELF_LIFE})
             arrival_day = -1
 
-        # 2. Throw out any batch that has expired.
+        # 2. Throw out expired batches
         fresh = []
         for batch in batches:
             if batch["expires"] <= day:
@@ -65,7 +66,7 @@ def simulate_month(reorder_level):
                 fresh.append(batch)
         batches = fresh
 
-        # 3. A random number of pre-orders come in, each for a random board.
+        # 3. Random number of orders today, each for a random board
         orders_today = random.randint(MIN_ORDERS, MAX_ORDERS)
         for order in range(orders_today):
             board = BOARD_TYPES[random.randint(0, len(BOARD_TYPES) - 1)]
@@ -75,15 +76,14 @@ def simulate_month(reorder_level):
             else:
                 delayed = delayed + 1
 
-        # 4. Reorder when stock falls to the reorder level and nothing is on the way.
+        # 4. Reorder if stock is at the reorder level and nothing is already on the way
         if stock_on_hand(batches) <= reorder_level and arrival_day == -1:
             arrival_day = day + DELIVERY_DAYS
 
     return {"delayed": delayed, "wasted": wasted}
 
 
-# Simulates many months at one reorder level.
-# Returns the average delayed orders and average oz wasted per month.
+# Runs simulate_month() many times and returns the monthly averages
 def average_month(reorder_level, trials):
     total_delayed = 0
     total_wasted = 0
@@ -94,7 +94,8 @@ def average_month(reorder_level, trials):
     return {"delayed": total_delayed / trials, "wasted": total_wasted / trials}
 
 
-# Tests each reorder level, prints a results table, and recommends one.
+# Option 10: tests each reorder level, prints the results table,
+# recommends a level, and saves the results chart.
 def run_simulation():
     delayed_results = []
     wasted_results = []
@@ -109,8 +110,8 @@ def run_simulation():
               "              ", round(average["wasted"], 1),
               "         $" + str(round(average["wasted"] * COST_PER_OZ, 2)))
 
-    # Recommend the lowest reorder level with fewer than MAX_DELAYED delayed orders a month.
-    # A lower level means less brie sits around and expires.
+    # Pick the lowest level that meets the delay goal.
+    # Lower levels mean less brie sitting around, so less waste.
     recommended = 0
     spot = 0                # position of the recommended level in the results lists
     for i in range(len(REORDER_LEVELS)):

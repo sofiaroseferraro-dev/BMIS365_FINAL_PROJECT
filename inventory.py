@@ -1,9 +1,10 @@
-# inventory.py - loads, saves, shows, and updates ingredients, suppliers, and the waste log
+# inventory.py
+# Ingredient data, supplier info, the waste log, and the input checks used across the app
 
-# Units an ingredient can be measured in.
+# Allowed units for ingredient quantities
 UNITS = ["slices", "oz", "pieces"]
 
-# Suppliers Big Sky Boards buys from. This reference list does not change in the app.
+# Supplier info for menu option 3 (read-only)
 suppliers = {
     "Mountain Meats Co.": {"sells": "salami and prosciutto", "open": "Mon-Fri", "delivery_days": 3},
     "Clark Fork Dairy": {"sells": "brie", "open": "Mon-Sat", "delivery_days": 2},
@@ -12,7 +13,8 @@ suppliers = {
 }
 
 
-# Reads ingredients.csv into a dictionary and converts the numbers from strings.
+# Reads ingredients.csv into a dictionary keyed by ingredient name.
+# Numbers come in as text, so they are converted with float() and int().
 def load_ingredients():
     ingredients = {}
     file = open("ingredients.csv", "r")
@@ -26,7 +28,7 @@ def load_ingredients():
     return ingredients
 
 
-# Writes the ingredients dictionary back to ingredients.csv.
+# Saves the ingredients dictionary to ingredients.csv, one line per ingredient
 def save_ingredients(ingredients):
     file = open("ingredients.csv", "w")
     file.write("item,cost,qty,unit,expires,reorder\n")
@@ -37,7 +39,7 @@ def save_ingredients(ingredients):
     file.close()
 
 
-# Reads waste.csv into a list of dictionaries and converts the numbers from strings.
+# Reads waste.csv into a list. Each entry is one batch that was thrown out.
 def load_waste():
     waste = []
     file = open("waste.csv", "r")
@@ -50,7 +52,7 @@ def load_waste():
     return waste
 
 
-# Writes the waste list back to waste.csv.
+# Saves the waste list to waste.csv
 def save_waste(waste):
     file = open("waste.csv", "w")
     file.write("date,item,qty,cost\n")
@@ -59,7 +61,8 @@ def save_waste(waste):
     file.close()
 
 
-# Asks for a whole number between lowest and highest, and keeps asking until it gets one.
+# Keeps asking until the user enters a whole number from lowest to highest.
+# isdigit() is checked first, so letters and negative numbers never reach int().
 def get_whole_number(prompt, lowest, highest):
     valid = False
     while not valid:
@@ -71,7 +74,8 @@ def get_whole_number(prompt, lowest, highest):
     return int(answer)
 
 
-# Asks for a price from $0.01 to $100.00, and keeps asking until it gets one.
+# Keeps asking until the user enters a price between $0.01 and $100.00.
+# Splitting on "." lets a price like 0.75 through but rejects text like "free".
 def get_price(prompt):
     valid = False
     while not valid:
@@ -86,7 +90,8 @@ def get_price(prompt):
     return round(price, 2)
 
 
-# Asks for a date in YYYY-MM-DD format with a real month (1-12) and day (1-31).
+# Keeps asking until the user enters a date as YYYY-MM-DD with a valid month and day.
+# Every date in the app uses this format so dates can be compared as text.
 def get_date(prompt):
     valid = False
     while not valid:
@@ -103,7 +108,8 @@ def get_date(prompt):
     return answer
 
 
-# Asks for text that is not blank and has no commas (commas would break the CSV files).
+# Keeps asking until the user enters text that isn't blank.
+# Commas aren't allowed because they would split the value into extra CSV columns.
 def get_text(prompt):
     answer = input(prompt).strip()
     while answer == "" or "," in answer:
@@ -112,8 +118,8 @@ def get_text(prompt):
     return answer
 
 
-# Prints every ingredient with its quantity, cost, expiration date, and reorder level.
-# Marks any ingredient that is at or below its reorder level.
+# Option 1: lists each ingredient's stock, cost, expiration date, and reorder level.
+# Flags anything at or below its reorder level.
 def view_ingredients(ingredients):
     print("\n--- Ingredients ---")
     for item in ingredients:
@@ -125,8 +131,8 @@ def view_ingredients(ingredients):
               details["expires"], "| reorder at", str(details["reorder"]) + status)
 
 
-# Restocks an ingredient if it already exists.
-# If it is new, confirms the name, asks for its details, and adds it to the dictionary.
+# Option 2: restocks an existing ingredient or adds a new one.
+# New names have to be confirmed so a typo doesn't create a fake ingredient.
 def add_ingredient(ingredients):
     item = get_text("Ingredient name (for example, brie): ").lower()
     if item in ingredients:
@@ -152,7 +158,7 @@ def add_ingredient(ingredients):
             print("Nothing was added.")
 
 
-# Prints each supplier with what they sell, the days they are open, and how long delivery takes.
+# Option 3: lists each supplier, what they sell, the days they're open, and delivery time
 def view_suppliers():
     print("\n--- Suppliers ---")
     for name in suppliers:
@@ -161,8 +167,8 @@ def view_suppliers():
               details["delivery_days"], "day(s)")
 
 
-# Asks for today's date, then lists ingredients that have expired and ingredients that are low.
-# Dates in YYYY-MM-DD format can be compared with < because they sort in calendar order.
+# Option 6: checks every ingredient against today's date and its reorder level.
+# YYYY-MM-DD dates compare correctly as text, so < means "before".
 def show_alerts(ingredients):
     today = get_date("Today's date (YYYY-MM-DD): ")
     print("\n--- Alerts for", today, "---")
@@ -182,8 +188,7 @@ def show_alerts(ingredients):
         print("No alerts. Everything is fresh and stocked.")
 
 
-# Asks for today's date, removes every expired ingredient from stock,
-# and records it in the waste list with its cost.
+# Option 7: sets expired ingredients to 0 and logs them in the waste list with their cost
 def remove_expired(ingredients, waste):
     today = get_date("Today's date (YYYY-MM-DD): ")
     removed = 0

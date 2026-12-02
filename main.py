@@ -1,5 +1,6 @@
 # Big Sky Boards - Ingredient and Pre-Order Manager
 # BMIS 365 Final Project - Sofia Ferraro
+# Run this file to start the app.
 
 import inventory
 import boards
@@ -7,7 +8,7 @@ import reports
 import simulation
 
 
-# Prints the app title and all the menu options.
+# Displays the main menu
 def show_menu():
     print("\n=== Big Sky Boards: Ingredient and Pre-Order Manager ===")
     print("1. View ingredients")
@@ -23,14 +24,14 @@ def show_menu():
     print("11. Save and exit")
 
 
-# Load saved data when the program starts.
+# Load ingredients, orders, and the waste log from their CSV files
 ingredients = inventory.load_ingredients()
 orders = boards.load_orders()
 waste = inventory.load_waste()
 
 running = True
 
-# Shows the menu and runs the user's choice until they pick Save and exit.
+# Main menu loop - runs until the user chooses 11 (Save and exit)
 while running:
     show_menu()
     choice = input("Choose an option (1-11): ").strip()

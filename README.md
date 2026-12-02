@@ -36,6 +36,8 @@ product or delay an order?
 
 4. Choose an option from the menu. Choose 11 to save and exit.
 
+The CSV files come with sample data, so the report, charts, and simulation work right away.
+
 ## Menu Options
 
 1. View ingredients: shows each ingredient's quantity, cost, expiration date, and reorder level, and marks low stock.
@@ -69,8 +71,8 @@ product or delay an order?
 
 ![Ingredient cost used by pre-orders](ingredient_cost.png)
 
-Brie is the most expensive ingredient the boards use, so getting its reorder
-level right saves the most money, which is why the simulation tests brie.
+Brie costs more in total than any other ingredient on the boards, so getting its
+reorder level right saves the most money. That is why the simulation tests brie.
 
 ![Boards due for pickup by date](boards_by_date.png)
 
